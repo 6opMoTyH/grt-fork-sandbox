@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: version marker
-        run: echo "publish.yml version = MAIN"
+        run: echo "publish.yml version = FORK"
       - name: event fields
         run: |
           jq '{action, id: .workflow_run.id, name: .workflow_run.name, event: .workflow_run.event,

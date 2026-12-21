@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: version marker
-        run: echo "collect.yml version = MAIN"
+        run: echo "collect.yml version = FORK"
       - name: event fields
         run: |
           jq '{action, number, pr_number: .pull_request.number, draft: .pull_request.draft, state: .pull_request.state,
