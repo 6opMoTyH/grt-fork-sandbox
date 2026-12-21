@@ -1,0 +1,50 @@
+name: collect
+# Throwaway probe for spec 038 Q8 (untrusted side). Prints the pull_request event and probes the token.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write # asked on purpose: does a fork run get it?
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: version marker
+        run: echo "collect.yml version = MAIN"
+      - name: event fields
+        run: |
+          jq '{action, number, pr_number: .pull_request.number, draft: .pull_request.draft, state: .pull_request.state,
+               head_sha: .pull_request.head.sha, head_ref: .pull_request.head.ref,
+               head_repo: .pull_request.head.repo.full_name, head_fork: .pull_request.head.repo.fork,
+               base_sha: .pull_request.base.sha, base_ref: .pull_request.base.ref,
+               base_repo: .pull_request.base.repo.full_name, author_association: .pull_request.author_association,
+               sender: .sender.login}' "$GITHUB_EVENT_PATH"
+          echo "GITHUB_SHA=$GITHUB_SHA GITHUB_REF=$GITHUB_REF GITHUB_HEAD_REF=$GITHUB_HEAD_REF GITHUB_BASE_REF=$GITHUB_BASE_REF"
+          echo "event file bytes: $(wc -c < "$GITHUB_EVENT_PATH"); top-level keys: $(jq -c 'keys' "$GITHUB_EVENT_PATH")"
+      - name: secrets
+        env:
+          PROBE: ${{ secrets.PROBE_SECRET }}
+        run: if [ -n "$PROBE" ]; then echo "PROBE_SECRET present (len ${#PROBE})"; else echo "PROBE_SECRET absent"; fi
+      - name: token probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.event.pull_request.number }}
+        run: |
+          echo "GET pulls/$N:"; gh api "repos/$GITHUB_REPOSITORY/pulls/$N" --jq '{number, head: .head.sha}' || true
+          echo "POST issues/$N/comments:"; gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$N/comments" \
+            -f body="038 Q8 probe: comment from the pull_request run" --jq '.id' 2>&1 || true
+      - name: write review-input.json
+        env:
+          N: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          jq -n --argjson n "$N" --arg sha "$SHA" '{version: 1, prNumber: $n, headSha: $sha, linter: "none", lintFindings: [], testReport: null}' \
+            > "$RUNNER_TEMP/out/review-input.json"
+          cat "$RUNNER_TEMP/out/review-input.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-input
+          path: ${{ runner.temp }}/out/review-input.json
