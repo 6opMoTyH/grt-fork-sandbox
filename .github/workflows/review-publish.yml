@@ -8,6 +8,7 @@ permissions:
   actions: read           # download the artifact of the collect run
   contents: write         # resolveReviewThread, as in the single workflow
   pull-requests: write
+  statuses: write         # commit status git-review-tool on the PR head, as in the single workflow
 jobs:
   publish:
     runs-on: ubuntu-latest
