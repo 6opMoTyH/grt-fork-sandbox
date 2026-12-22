@@ -13,7 +13,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         continue-on-error: true                       # no artifact (draft, collect failed early): the bot logs "review input missing"
         with:
           name: review-input
