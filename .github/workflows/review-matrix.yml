@@ -43,6 +43,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: rm -rf node_modules/eslint   # live run: finding gone on attempt 2 only
+        if: ${{ github.run_attempt == 2 }}
       - run: git config --list --show-origin | grep -ci "extraheader\|includeif" || true
       - uses: actions/download-artifact@v8
         with:
