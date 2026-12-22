@@ -1,8 +1,7 @@
 # .github/workflows/review-collect.yml — untrusted: runs the fork's code with a read-only token, writes no comments
 name: review-collect
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:   # live run: off in this branch only
 permissions:
   contents: read
   pull-requests: read
