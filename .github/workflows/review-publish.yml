@@ -1,0 +1,32 @@
+# .github/workflows/review-publish.yml — trusted: never checks out or runs the PR's code
+name: review-publish
+on:
+  workflow_run:
+    workflows: [review-collect]
+    types: [completed]
+permissions:
+  actions: read           # download the artifact of the collect run
+  contents: write         # resolveReviewThread, as in the single workflow
+  pull-requests: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        continue-on-error: true                       # no artifact (draft, collect failed early): the bot logs "review input missing"
+        with:
+          name: review-input
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/review-input       # outside the workspace: the artifact is untrusted data
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: git clone --depth 1 https://gitlab.com/den4ik-group/gitReviewTool.git "$RUNNER_TEMP/git-review-tool"
+      - run: npm ci && npm run build
+        working-directory: ${{ runner.temp }}/git-review-tool
+      - run: npm run review -- --publish-from "$RUNNER_TEMP/review-input"
+        working-directory: ${{ runner.temp }}/git-review-tool
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # ANTHROPIC_API_KEY: ${{ secrets.REVIEW_BOT_ANTHROPIC_KEY }}  # optional, section 10
