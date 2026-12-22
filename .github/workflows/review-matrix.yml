@@ -43,8 +43,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: sed -i 's/, unused//' src/sum.js   # live run: finding gone on attempt 1 only
-        if: ${{ github.run_attempt == 1 }}
+      - run: sed -i 's/, other//' src/sum.js   # live run: finding gone while GRT_DROP is 1
+        if: ${{ vars.GRT_DROP == '1' }}
       - run: git config --list --show-origin | grep -ci "extraheader\|includeif" || true
       - uses: actions/download-artifact@v8
         with:
