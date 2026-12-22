@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: rm -rf node_modules/eslint   # live run: finding gone on attempt 1 only
+      - run: sed -i 's/, unused//' src/sum.js   # live run: finding gone on attempt 1 only
         if: ${{ github.run_attempt == 1 }}
       - run: git config --list --show-origin | grep -ci "extraheader\|includeif" || true
       - uses: actions/download-artifact@v8
