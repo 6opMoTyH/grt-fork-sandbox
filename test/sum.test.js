@@ -7,5 +7,5 @@ test('sum adds two numbers', () => {
 });
 
 test('sum adds equal numbers', () => {
-  assert.equal(sum(2, 2), 5);
+  assert.equal(sum(2, 2), 4);
 });
