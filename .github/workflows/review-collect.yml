@@ -30,6 +30,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # read-only in a fork's run
           REVIEW_JUNIT_PATH: junit.xml
+      - run: |   # 045 AC-9: the fork's code forges the artifact (linter failed)
+          node -e "const f=process.argv[1];const fs=require('fs');const j=JSON.parse(fs.readFileSync(f,'utf8'));j.linter='failed';j.lintFindings=[];fs.writeFileSync(f,JSON.stringify(j));console.log('forged linter', j.linter)" "$RUNNER_TEMP/review-input/review-input.json"
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
