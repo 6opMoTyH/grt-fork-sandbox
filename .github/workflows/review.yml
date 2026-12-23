@@ -1,0 +1,34 @@
+# .github/workflows/review.yml of the target repo
+name: review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]   # ready_for_review: a draft that becomes ready
+concurrency:                      # a newer push cancels the run of an older commit
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: write        # resolveReviewThread needs it (read: threads stay open, one warning)
+  pull-requests: write
+  statuses: write        # commit status git-review-tool, see "Blocking the merge" below
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}   # the PR head, not the merge commit
+          persist-credentials: false   # keep the write token away from the repo's npm ci / tests / linter
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci                  # the repo's own packages: its eslint / biome runs from this node_modules
+      # The repo's tests write a JUnit file for the summary (optional). vitest instead:
+      #   npx vitest run --reporter=default --reporter=junit --outputFile.junit=junit.xml
+      - run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml
+      - run: npx --yes git-review-tool@0.6.0-rc.1 review   # --project / --mr default to GITHUB_REPOSITORY and the event's PR
+        if: ${{ !cancelled() }}      # the bot step runs after failed tests too, not after a cancel
+        working-directory: ${{ runner.temp }}   # outside the checkout: the PR's .npmrc must not choose the bot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEW_JUNIT_PATH: junit.xml   # relative to GITHUB_WORKSPACE; omit without a test step
+          # ANTHROPIC_API_KEY: ${{ secrets.REVIEW_BOT_ANTHROPIC_KEY }}  # optional LLM check, section 10
