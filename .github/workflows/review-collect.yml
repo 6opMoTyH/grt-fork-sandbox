@@ -30,6 +30,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # read-only in a fork's run
           REVIEW_JUNIT_PATH: junit.xml
+      - run: cat "$RUNNER_TEMP/grt-042.txt" || echo "linter probe file missing"   # 042 live run
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
