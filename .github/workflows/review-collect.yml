@@ -3,6 +3,9 @@ name: review-collect
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+concurrency:                      # a newer push cancels the collect run of an older commit
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: read
   pull-requests: read
@@ -19,14 +22,9 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml
-      - run: git clone --depth 1 https://gitlab.com/den4ik-group/gitReviewTool.git "$RUNNER_TEMP/git-review-tool"
+      - run: mkdir -p "$RUNNER_TEMP/review-input" && npx --yes git-review-tool@0.6.0-rc.1 review --collect "$RUNNER_TEMP/review-input"
         if: ${{ !cancelled() }}
-      - run: npm ci && npm run build
-        if: ${{ !cancelled() }}
-        working-directory: ${{ runner.temp }}/git-review-tool
-      - run: mkdir -p "$RUNNER_TEMP/review-input" && npm run review -- --collect "$RUNNER_TEMP/review-input"
-        if: ${{ !cancelled() }}
-        working-directory: ${{ runner.temp }}/git-review-tool
+        working-directory: ${{ runner.temp }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # read-only in a fork's run
           REVIEW_JUNIT_PATH: junit.xml
