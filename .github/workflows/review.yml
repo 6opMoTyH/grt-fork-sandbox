@@ -1,13 +1,14 @@
-# .github/workflows/review-collect.yml — untrusted: runs the fork's code with a read-only token, writes no comments
-name: review-collect
+# 043 live run: temporary single-workflow (README §11) on this branch only
+name: review
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 permissions:
-  contents: read
-  pull-requests: read
+  contents: write
+  pull-requests: write
+  statuses: write
 jobs:
-  collect:
+  review:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,15 +25,9 @@ jobs:
       - run: npm ci && npm run build
         if: ${{ !cancelled() }}
         working-directory: ${{ runner.temp }}/git-review-tool
-      - run: mkdir -p "$RUNNER_TEMP/review-input" && npm run review -- --collect "$RUNNER_TEMP/review-input"
+      - run: npm run review
         if: ${{ !cancelled() }}
         working-directory: ${{ runner.temp }}/git-review-tool
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # read-only in a fork's run
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REVIEW_JUNIT_PATH: junit.xml
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: review-input
-          path: ${{ runner.temp }}/review-input/review-input.json
-          if-no-files-found: ignore                   # a draft PR writes no file
